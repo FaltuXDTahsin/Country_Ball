@@ -1,0 +1,6 @@
+{
+  "name": "World Empire",
+  "description": "A hybrid real-time global grand strategy and country management simulator across a customizable 28-country fictional world.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

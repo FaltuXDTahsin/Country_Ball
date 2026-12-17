@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "SaveSlot": {
+      "title": "SaveSlot",
+      "description": "Cloud-synced campaign save slot storing full world simulation state for a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the save owner."
+        },
+        "slotName": {
+          "type": "string",
+          "description": "Display label for the manual or auto-save slot."
+        },
+        "autoSave": {
+          "type": "boolean",
+          "description": "Whether this slot is the rolling automatic save."
+        },
+        "playerCountryId": {
+          "type": "string",
+          "description": "ID of the player-controlled country."
+        },
+        "playerCountryName": {
+          "type": "string",
+          "description": "Name of the player-controlled country."
+        },
+        "worldName": {
+          "type": "string",
+          "description": "Name of the fictional world."
+        },
+        "gameDay": {
+          "type": "integer",
+          "description": "Current simulation day counter."
+        },
+        "globalRank": {
+          "type": "integer",
+          "description": "Player overall global power rank."
+        },
+        "treasury": {
+          "type": "number",
+          "description": "Current player national treasury balance in coins."
+        },
+        "worldData": {
+          "type": "object",
+          "description": "Structured native map containing countries, diplomacy, alliances, wars, ports, trade routes, events, and upgrades."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every save."
+        }
+      },
+      "required": [
+        "userId",
+        "slotName",
+        "autoSave",
+        "playerCountryId",
+        "playerCountryName",
+        "worldName",
+        "gameDay",
+        "globalRank",
+        "treasury",
+        "worldData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced user preferences for theme mode, language (EN/BN), and simulation defaults.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["SYSTEM", "LIGHT", "DARK"],
+          "description": "Selected Material 3 theme mode."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["EN", "BN"],
+          "description": "Selected UI language (English or Bangla)."
+        },
+        "autoSaveIntervalDays": {
+          "type": "integer",
+          "description": "Number of simulation days between automatic cloud saves."
+        },
+        "preferredSpeed": {
+          "type": "integer",
+          "description": "Default simulation speed multiplier (1, 2, 4, or 8)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "themeMode",
+        "languageCode",
+        "autoSaveIntervalDays",
+        "preferredSpeed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saveSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/SaveSlot" },
+      "description": "User-isolated campaign save slots."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User-isolated theme, language, and game preferences."
+    }
+  }
+}

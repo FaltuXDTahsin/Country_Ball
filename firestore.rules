@@ -1,0 +1,136 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidSaveSlot(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.slotName is string && data.slotName.size() >= 1 && data.slotName.size() <= 80 &&
+             data.autoSave is bool &&
+             data.playerCountryId is string && data.playerCountryId.size() >= 1 && data.playerCountryId.size() <= 64 &&
+             data.playerCountryName is string && data.playerCountryName.size() >= 1 && data.playerCountryName.size() <= 80 &&
+             data.worldName is string && data.worldName.size() >= 1 && data.worldName.size() <= 80 &&
+             data.gameDay is int && data.gameDay >= 1 && data.gameDay <= 10000000 &&
+             data.globalRank is int && data.globalRank >= 1 && data.globalRank <= 500 &&
+             (data.treasury is int || data.treasury is float) &&
+             data.worldData is map &&
+             data.worldData.keys().hasAll(['worldName', 'tickDay', 'playerCountryId', 'countries']) &&
+             data.worldData.worldName is string && data.worldData.worldName.size() >= 1 && data.worldData.worldName.size() <= 80 &&
+             data.worldData.tickDay is int && data.worldData.tickDay >= 1 &&
+             data.worldData.playerCountryId is string && data.worldData.playerCountryId.size() >= 1 && data.worldData.playerCountryId.size() <= 64 &&
+             data.worldData.countries is list && data.worldData.countries.size() >= 1 && data.worldData.countries.size() <= 80;
+    }
+
+    function isValidPreferences(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.themeMode is string && data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.languageCode is string && data.languageCode in ['EN', 'BN'] &&
+             data.autoSaveIntervalDays is int && data.autoSaveIntervalDays >= 7 && data.autoSaveIntervalDays <= 360 &&
+             data.preferredSpeed is int && data.preferredSpeed in [1, 2, 4, 8];
+    }
+
+    // --- USER-SCOPED COLLECTIONS ---
+    match /users/{userId}/saveSlots/{slotId} {
+      allow get: if isOwner(userId) && isValidId(slotId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(slotId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'slotName', 'autoSave', 'playerCountryId',
+                         'playerCountryName', 'worldName', 'gameDay', 'globalRank',
+                         'treasury', 'worldData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'slotName', 'autoSave', 'playerCountryId',
+                         'playerCountryName', 'worldName', 'gameDay', 'globalRank',
+                         'treasury', 'worldData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidSaveSlot(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(slotId) &&
+                       isValidSaveSlot(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'slotName', 'autoSave', 'playerCountryId',
+                         'playerCountryName', 'worldName', 'gameDay',
+                         'globalRank', 'treasury', 'worldData', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(slotId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'themeMode', 'languageCode',
+                         'autoSaveIntervalDays', 'preferredSpeed',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'themeMode', 'languageCode',
+                         'autoSaveIntervalDays', 'preferredSpeed',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidPreferences(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       isValidPreferences(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'themeMode', 'languageCode',
+                         'autoSaveIntervalDays', 'preferredSpeed', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}
